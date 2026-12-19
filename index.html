@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="提出ボード">
+<meta name="theme-color" content="#E6DBC3">
+<title>提出ボード</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="board.css">
+</head>
+<!--
+  提出ボード（Kizashi Board）。児童が提出物を出したら、自分の名前をタップして知らせる掲示用の画面。
+  - 同じファイルを Kizashi Board（WKWebView・iPadOS 15）と Web 版（PWA）で使う。外部へのリンク・ホームへの導線は置かない（アクセスガイド前提）
+  - 計算は board-core.js、画面は board-ui.js。データはこの端末の localStorage（kzboard_*）だけ。サーバーへは送らない
+-->
+<body>
+<div id="kbApp">
+  <header id="kbHeader">
+    <div class="kb-head-main">
+      <p id="kbMessage" class="kb-message"></p>
+      <p id="kbSub" class="kb-sub" hidden></p>
+      <p id="kbHint" class="kb-hint" hidden role="status" aria-live="polite"></p>
+    </div>
+    <div class="kb-head-side">
+      <p id="kbClock" class="kb-clock"></p>
+      <p id="kbCountdown" class="kb-countdown" hidden></p>
+    </div>
+  </header>
+  <main id="kbGrid" class="kb-grid" aria-label="名前のカード"></main>
+  <footer id="kbGardenBar" class="kb-garden-bar">
+    <span class="kb-garden-label">きょう咲いた花</span>
+    <span id="kbGardenCount" class="kb-garden-count">0</span>
+    <span id="kbGarden" class="kb-garden" aria-hidden="true"></span>
+  </footer>
+</div>
+
+<div id="kbMenuHotspot" aria-hidden="true"></div>
+<div id="kbToast" class="kb-toast" role="status" aria-live="polite"></div>
+<div id="kbCheer" class="kb-cheer" hidden role="status" aria-live="polite"><p class="kb-cheer-text">きょうは全員咲いた！</p></div>
+
+<div id="kbMenu" class="kb-menu" hidden role="dialog" aria-label="先生用メニュー">
+  <div class="kb-menu-inner">
+    <div class="kb-menu-head">
+      <h1>先生用メニュー</h1>
+      <button type="button" id="kbMenuClose" class="kb-btn kb-btn-main">閉じる</button>
+    </div>
+
+    <section class="kb-sec">
+      <h2>おやすみ（きょうだけ）</h2>
+      <p class="kb-note">押した子は月のマークになり、花の数に入りません。日付が変わると元に戻ります。</p>
+      <div id="kbRestList" class="kb-rest-list"></div>
+    </section>
+
+    <section class="kb-sec">
+      <h2>名簿</h2>
+      <p id="kbRosterInfo" class="kb-note"></p>
+      <label class="kb-btn kb-file-btn">名簿のファイルを選ぶ
+        <input type="file" id="kbRosterFile" accept=".json,application/json">
+      </label>
+      <p id="kbRosterMsg" class="kb-msg"></p>
+      <div class="kb-row">
+        <button type="button" id="kbRosterApply" class="kb-btn kb-btn-main" hidden>取り込む</button>
+        <button type="button" id="kbRosterCancel" class="kb-btn" hidden>やめる</button>
+      </div>
+    </section>
+
+    <section class="kb-sec">
+      <h2>時刻</h2>
+      <div class="kb-times">
+        <label>朝<input type="time" id="kbTime_morning"></label>
+        <label>中休み前<input type="time" id="kbTime_preBreak"></label>
+        <label>中休みの始まり<input type="time" id="kbTime_breakStart"></label>
+        <label>中休みの終わり<input type="time" id="kbTime_breakEnd"></label>
+        <label>帰り<input type="time" id="kbTime_home"></label>
+      </div>
+      <div class="kb-row"><button type="button" id="kbTimesSave" class="kb-btn kb-btn-main">時刻を保存</button></div>
+      <p id="kbTimesMsg" class="kb-msg"></p>
+    </section>
+
+    <section class="kb-sec">
+      <h2>呼びかけ文（40文字まで）</h2>
+      <div class="kb-msgs">
+        <label>朝・中休みのあと<input type="text" id="kbMsg_morning" maxlength="40"></label>
+        <label>中休み前<input type="text" id="kbMsg_preBreak" maxlength="40"></label>
+        <label>中休み<input type="text" id="kbMsg_break" maxlength="40"></label>
+        <label>帰り（見出し）<input type="text" id="kbMsg_home" maxlength="40"></label>
+        <label>帰り（全体への一文）<input type="text" id="kbMsg_homeNote" maxlength="40"></label>
+      </div>
+      <div class="kb-row">
+        <button type="button" id="kbMessagesSave" class="kb-btn kb-btn-main">呼びかけ文を保存</button>
+        <button type="button" id="kbMessagesDefault" class="kb-btn">はじめの文に戻す</button>
+      </div>
+      <p id="kbMessagesMsg" class="kb-msg"></p>
+    </section>
+
+    <section class="kb-sec">
+      <h2>きょうの申告</h2>
+      <p class="kb-note">きょうの申告をすべてつぼみに戻します（記録の行は消さずに残します）。</p>
+      <button type="button" id="kbResetBtn" class="kb-btn">きょうの申告をすべてつぼみに戻す</button>
+    </section>
+
+    <p id="kbVersion" class="kb-version"></p>
+  </div>
+</div>
+
+<script src="board-core.js"></script>
+<script src="board-ui.js"></script>
+</body>
+</html>
