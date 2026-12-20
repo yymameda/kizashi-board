@@ -2,7 +2,7 @@
 // - 範囲は board/ だけ（本体の classroom-app のページ・ファイルは扱わない）。Kizashi Board（app://）では登録しない
 // - キャッシュの名前は kzboard-<版>。版は board-core.js の VERSION と同じにする（tests/board-sw.test.js）
 // - 古いキャッシュは kzboard- で始まるものだけ消す（本体の classroom-app-… は消さない）
-var BOARD_VERSION = '0.2.0';
+var BOARD_VERSION = '0.3.0';
 var CACHE_NAME = 'kzboard-' + BOARD_VERSION;
 var ASSETS = ['./', './index.html', './board.css', './board-core.js', './board-ui.js', './manifest.json', './icon-192.png', './icon-512.png'];
 

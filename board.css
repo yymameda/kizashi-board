@@ -2,7 +2,12 @@
  * 提出ボードの見た目（iPadOS 15 の Safari・WKWebView で動く書き方だけ）
  * - 使わないもの: CSS の入れ子・:has()・@container・@layer・dvh/svh/lvh・color-mix()（tests/board-compat.test.js が見張る）
  * - 動きは transform と opacity だけ・1 回きり（ずっと動き続けるアニメーションは置かない）
- * - 全員のカードは同じ大きさ・同じ配色。状態はアイコン（つぼみ・花・月）と短い言葉で表す。赤・×・暗い色・灰色にする表現は使わない
+ * - 全員のカードは同じ大きさ。3 つの状態は、地の明るさ・絵・文字・枠のすべてで変える（教室の後ろから・色覚の型や白黒でも見分けるため。v0.3.0）
+ *     咲いた＝明るい暖色の地・カードいっぱいの花・「できた！」・太い枠・名前は太字
+ *     まだ（つぼみ）＝白い地・小さなつぼみ・「チャレンジ中」・ふつうの枠
+ *     おやすみ＝濃い灰色の地・絵なしで大きな「休」・点線の枠
+ *   赤・×・「未提出」は使わない。赤と緑を並べない。灰色にするのはおやすみのカードだけ（つぼみの子は白のまま）
+ * - 重い影（box-shadow・filter・blur）は使わない
  * - 文字の太さは 400 と 700 だけ（UI 設計基準書 v2）。掲示用なので文字は大きめ（基準書のタイプスケールより大きい・教室の後ろから読むため）
  */
 :root {
@@ -14,8 +19,15 @@
     --kb-text: #26303E;
     --kb-sub: #46536A;
     --kb-accent: #1F6A85;
-    --kb-garden-bg: #F4F9EF;
-    --kb-hold: #8CC7A1;
+    --kb-garden-bg: #FFF8E6;
+    --kb-hold: #1F5F99;
+    /* 3 つの状態 */
+    --kb-bloom-bg: #FFB020;      /* 咲いた: 明るい山吹色 */
+    --kb-bloom-bd: #6B3A00;      /* 咲いた: 濃い茶の太い枠 */
+    --kb-bloom-text: #2A1600;
+    --kb-rest-bg: #474C55;       /* おやすみ: 濃い灰色 */
+    --kb-rest-bd: #C9CED6;       /* おやすみ: 明るい点線 */
+    --kb-rest-text: #F1F3F5;
     --kb-app-h: 100vh;
 }
 html, body {
@@ -70,26 +82,55 @@ p, h1, h2 { margin: 0; }
     padding: 4px 6px; box-sizing: border-box; min-width: 44px; min-height: 44px;
     cursor: pointer;
 }
-.kb-grid { --kb-icon: 44px; }
+.kb-grid { --kb-icon: 30px; --kb-rest: 44px; }
 .kb-state { display: flex; align-items: center; justify-content: center; }
 .kb-icon { display: block; width: var(--kb-icon); height: var(--kb-icon); }
 .kb-icon svg { width: 100%; height: 100%; display: block; }
-.kb-word { font-size: 15px; font-weight: 700; color: var(--kb-sub); margin-left: 2px; white-space: nowrap; }
+.kb-word { position: relative; font-size: 16px; font-weight: 700; color: var(--kb-sub); margin-left: 2px; white-space: nowrap; }
 .kb-name {
-    width: 100%; text-align: center; white-space: nowrap; overflow: hidden;
-    font-weight: 700; line-height: 1.15; font-size: 30px;
+    position: relative; width: 100%; text-align: center; white-space: nowrap; overflow: hidden;
+    font-weight: 400; line-height: 1.15; font-size: 30px;
 }
-/* 開花した直後だけ 1 回はずむ（transform・opacity だけ） */
-.kb-pop .kb-icon { -webkit-animation: kb-pop 0.6s ease-out 1 both; animation: kb-pop 0.6s ease-out 1 both; }
+
+/* まだ（つぼみ）: 白い地・ふつうの枠・小さなつぼみ・名前はふつうの太さ（上の .kb-card のまま） */
+
+/* 咲いた: 明るい暖色の地・太い枠・カードいっぱいの花（名前の後ろ）・名前は太字 */
+.kb-card[data-state="bloom"] { background: var(--kb-bloom-bg); border: 6px solid var(--kb-bloom-bd); padding: 2px; }
+.kb-card[data-state="bloom"] .kb-icon { position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: auto; height: auto; }
+.kb-card[data-state="bloom"] .kb-word { font-size: 20px; color: var(--kb-bloom-text); margin-left: 0; }
+.kb-card[data-state="bloom"] .kb-name { font-weight: 700; color: var(--kb-bloom-text); }
+
+/* おやすみ: 濃い灰色の地・点線の枠・絵なしで大きな「休」 */
+.kb-card[data-state="rest"] { background: var(--kb-rest-bg); border: 4px dashed var(--kb-rest-bd); }
+.kb-card[data-state="rest"] .kb-icon { width: auto; height: auto; }
+.kb-rest-glyph { display: block; font-size: var(--kb-rest); line-height: 1; font-weight: 700; color: var(--kb-rest-text); }
+.kb-card[data-state="rest"] .kb-word { position: relative; font-size: 16px; color: var(--kb-rest-text); margin-left: 6px; }
+.kb-card[data-state="rest"] .kb-name { color: var(--kb-rest-text); }
+
+/* 咲いた瞬間だけ 1 回はずむ（0.5 秒・transform・opacity だけ。ずっと動くものは置かない） */
+.kb-pop { -webkit-animation: kb-bounce 0.5s ease-out 1 both; animation: kb-bounce 0.5s ease-out 1 both; }
+.kb-pop .kb-icon { -webkit-animation: kb-pop 0.5s ease-out 1 both; animation: kb-pop 0.5s ease-out 1 both; }
+@-webkit-keyframes kb-bounce {
+    0% { -webkit-transform: scale(1); }
+    35% { -webkit-transform: scale(1.08); }
+    70% { -webkit-transform: scale(0.97); }
+    100% { -webkit-transform: scale(1); }
+}
+@keyframes kb-bounce {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.08); }
+    70% { transform: scale(0.97); }
+    100% { transform: scale(1); }
+}
 @-webkit-keyframes kb-pop {
-    0% { -webkit-transform: scale(0.4) rotate(-25deg); opacity: 0.4; }
-    60% { -webkit-transform: scale(1.18) rotate(6deg); opacity: 1; }
-    100% { -webkit-transform: scale(1) rotate(0deg); opacity: 1; }
+    0% { -webkit-transform: scale(0.3); opacity: 0.3; }
+    60% { -webkit-transform: scale(1.1); opacity: 1; }
+    100% { -webkit-transform: scale(1); opacity: 1; }
 }
 @keyframes kb-pop {
-    0% { transform: scale(0.4) rotate(-25deg); opacity: 0.4; }
-    60% { transform: scale(1.18) rotate(6deg); opacity: 1; }
-    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    0% { transform: scale(0.3); opacity: 0.3; }
+    60% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
 }
 /* 取り消しの長押し（3 秒）の進み具合。押しているあいだだけ伸びる */
 .kb-hold {
@@ -108,7 +149,7 @@ p, h1, h2 { margin: 0; }
    花は「おやすみを除いた人数」で帯を等分した位置に左から並ぶ（全員咲くと帯の幅いっぱい）。位置と大きさは board-ui.js が決める */
 .kb-garden-bar {
     flex: 0 0 auto; display: flex; align-items: center;
-    background: var(--kb-garden-bg); border: 3px solid #8DB67A; border-radius: 14px; padding: 4px 16px; height: 78px; box-sizing: border-box;
+    background: var(--kb-garden-bg); border: 3px solid #C98A1A; border-radius: 14px; padding: 4px 16px; height: 78px; box-sizing: border-box;
 }
 .kb-garden-label { font-size: 20px; font-weight: 700; white-space: nowrap; }
 .kb-garden-count { font-size: 34px; font-weight: 700; margin: 0 14px 0 10px; font-variant-numeric: tabular-nums; min-width: 1.4em; }
