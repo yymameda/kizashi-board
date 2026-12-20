@@ -28,21 +28,21 @@
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-    // ---- アイコン（つぼみ・花・月）。色は明るく、赤・暗い色は使わない ----
+    // ---- 絵（つぼみ・咲いた花・おやすみ）。v0.3.0: 3 つの状態を地の明るさ・絵・文字・枠で変える ----
+    // 赤は使わない。赤と緑を並べない（つぼみの茎は青みの緑・ふくらみは黄、咲いた花はクリームと橙）
+    // おやすみは絵を置かず、大きな「休」の字だけ
     var ICON = {
-        bud: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 60 V30" stroke="#5BA86B" stroke-width="4" stroke-linecap="round" fill="none"/>'
-            + '<path d="M32 46 C22 46 17 39 16 34 C24 33 30 38 32 46 Z" fill="#7CC08A"/>'
-            + '<path d="M32 8 C40 14 42 24 38 31 C36 34 34 35 32 35 C30 35 28 34 26 31 C22 24 24 14 32 8 Z" fill="#F6C1CF"/>'
-            + '<path d="M24 28 C27 34 30 35 32 35 C34 35 37 34 40 28 C38 36 35 38 32 38 C29 38 26 36 24 28 Z" fill="#7CC08A"/></svg>',
-        bloom: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 62 V40" stroke="#5BA86B" stroke-width="4" stroke-linecap="round" fill="none"/>'
-            + '<path d="M32 54 C23 54 18 48 17 44 C25 43 30 47 32 54 Z" fill="#7CC08A"/>'
-            + '<g fill="#F7A6C0"><circle cx="32" cy="9" r="9"/><circle cx="51" cy="20" r="9"/><circle cx="46" cy="38" r="9"/><circle cx="18" cy="38" r="9"/><circle cx="13" cy="20" r="9"/></g>'
-            + '<circle cx="32" cy="25" r="9" fill="#FFD25E"/></svg>',
-        rest: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M40 8 C26 10 17 22 18 35 C19 49 31 58 45 56 C49 55 53 53 55 50 C42 52 31 43 30 30 C29 21 33 13 40 8 Z" fill="#F3D98B"/>'
-            + '<path d="M50 14 L52 19 L57 21 L52 23 L50 28 L48 23 L43 21 L48 19 Z" fill="#BFD7EA"/></svg>',
-        gflower: '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 34 V18" stroke="#5BA86B" stroke-width="2.5" fill="none"/>'
-            + '<g fill="#F7A6C0"><circle cx="13" cy="5" r="4.5"/><circle cx="21" cy="10" r="4.5"/><circle cx="18" cy="18" r="4.5"/><circle cx="8" cy="18" r="4.5"/><circle cx="5" cy="10" r="4.5"/></g>'
-            + '<circle cx="13" cy="12" r="4" fill="#FFD25E"/></svg>'
+        bud: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 60 V30" stroke="#2F7A78" stroke-width="5" stroke-linecap="round" fill="none"/>'
+            + '<path d="M32 48 C22 48 16 41 15 35 C24 34 30 40 32 48 Z" fill="#2F7A78"/>'
+            + '<path d="M32 6 C41 13 43 24 39 31 C37 34 34 36 32 36 C30 36 27 34 25 31 C21 24 23 13 32 6 Z" fill="#F2C94C" stroke="#8A6A00" stroke-width="2"/></svg>',
+        // カードいっぱいの大きな花（名前の後ろに置く。花びらは明るいクリーム・まん中は淡い橙。線を引かないので、濃い字がどこでも読める）
+        bloom: '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
+            + '<g fill="#FFE3A0"><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(0 50 50)"/><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(45 50 50)"/><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(90 50 50)"/><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(135 50 50)"/><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(180 50 50)"/><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(225 50 50)"/><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(270 50 50)"/><ellipse cx="50" cy="22" rx="15" ry="22" transform="rotate(315 50 50)"/></g>'
+            + '<circle cx="50" cy="50" r="17" fill="#FFC24D"/></svg>',
+        rest: '<span class="kb-rest-glyph">休</span>',
+        gflower: '<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 34 V18" stroke="#2F7A78" stroke-width="2.5" fill="none"/>'
+            + '<g fill="#FFC94A" stroke="#B86A00" stroke-width="0.8"><circle cx="13" cy="5" r="4.5"/><circle cx="21" cy="10" r="4.5"/><circle cx="18" cy="18" r="4.5"/><circle cx="8" cy="18" r="4.5"/><circle cx="5" cy="10" r="4.5"/></g>'
+            + '<circle cx="13" cy="12" r="4" fill="#F7931E"/></svg>'
     };
     var WORD = { bud: 'チャレンジ中', bloom: 'できた！', rest: 'おやすみ' };
 
@@ -139,18 +139,23 @@
         updateStates(false);
     }
     // 名前をカードの幅に収める（1 行。長い名前だけ小さく）
+    var nameBase = 30;
     function fitNames() {
         var names = document.querySelectorAll('.kb-card .kb-name');
         if (!names.length) return;
-        var card = names[0].parentNode, h = card.clientHeight;
-        var base = Math.max(18, Math.min(44, Math.floor(h * 0.34)));
-        // アイコンはカードの高さの 4 割強（教室の後ろからつぼみ・花・月が見分けられる大きさ）
-        $('kbGrid').style.setProperty('--kb-icon', Math.max(24, Math.min(72, Math.floor(h * 0.44))) + 'px');
-        for (var i = 0; i < names.length; i++) {
-            var el = names[i], size = base;
-            el.style.fontSize = size + 'px';
-            while (el.scrollWidth > el.clientWidth + 1 && size > 16) { size -= 2; el.style.fontSize = size + 'px'; }
-        }
+        var card = names[0].parentNode, h = card.offsetHeight;
+        // 名前はカードの高さの 4 割弱（教室の後ろから読める大きさ）
+        nameBase = Math.max(18, Math.min(48, Math.floor(h * 0.38)));
+        // つぼみは小さく（高さの 3 割）、「休」は大きく（高さの 4 割強）。咲いた花はカードいっぱい（CSS）
+        $('kbGrid').style.setProperty('--kb-icon', Math.max(20, Math.min(48, Math.floor(h * 0.3))) + 'px');
+        $('kbGrid').style.setProperty('--kb-rest', Math.max(24, Math.min(64, Math.floor(h * 0.44))) + 'px');
+        for (var i = 0; i < names.length; i++) fitName(names[i]);
+    }
+    // 1 行に収める（長い名前だけ小さく）。咲いたカードは枠が太く字も太いので、状態が変わるたびに測り直す
+    function fitName(el) {
+        var size = nameBase;
+        el.style.fontSize = size + 'px';
+        while (el.scrollWidth > el.clientWidth + 1 && size > 16) { size -= 2; el.style.fontSize = size + 'px'; }
     }
     function updateStates(animate) {
         var day = today(), map = KB.statusMap(data.roster, data.log, data.rest, day);
@@ -163,6 +168,7 @@
             c.querySelector('.kb-icon').innerHTML = ICON[st];
             c.querySelector('.kb-word').textContent = WORD[st];
             c.classList.remove('kb-pop');
+            fitName(c.querySelector('.kb-name'));
             if (popped) { void c.offsetWidth; c.classList.add('kb-pop'); }
             c.setAttribute('aria-label', c.querySelector('.kb-name').textContent + '：' + WORD[st]);
             lastStates[id] = st;

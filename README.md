@@ -4,4 +4,4 @@
 
 - このリポジトリは書き出し専用です。直すときは正本（classroom-app の board/）を直し、`tools/board-pages/export.sh` で書き出し直します。
 - 名簿と申告の記録は、開いた iPad の中（localStorage の kzboard_*）だけに保存します。このリポジトリやサーバーには送りません。
-- 版: v0.2.0（classroom-app 7d58b52 から書き出し）
+- 版: v0.3.0（classroom-app fddfe65・枝 feature/board-look から書き出し）

@@ -17,7 +17,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
 
-    var VERSION = '0.2.0';
+    var VERSION = '0.3.0';
     var KEYS = {
         roster: 'kzboard_roster',
         log: 'kzboard_log',
